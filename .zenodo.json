@@ -1,0 +1,38 @@
+{
+  "title": "rar-horizon-bench: Hierarchical Laplace RAR Benchmark, Systematics Decomposition, and Horizon-Scale Roadmap (v0.1.0)",
+  "upload_type": "software",
+  "version": "v0.1.0",
+  "publication_date": "2026-12-18",
+  "access_right": "open",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Olcsák, József",
+      "orcid": "0009-0003-7311-6522"
+    }
+  ],
+  "description": "Model-agnostic, MIT-licensed Python package for hierarchical Laplace-marginalized Radial Acceleration Relation (RAR) inference on unclamped SPARC-146 Q1/2 galaxies (11 boundary-clamped edge-on galaxies excluded, 0 non-SPD Hessians across 100 subset/law/candidate cells, 0.00182 nats agreement with 3D Gauss-Hermite quadrature). Measures correlated distance zero-point and SPS mass-to-light sensitivities (eta_D = -1.58/-2.24, eta_Upsilon = -0.41/-0.54), quantifies the 0.165% Planck18-SH0ES H0 degeneracy between K4_OCSR and Verlinde pi/3, evaluates the uniform shifted-argument spherical External Field Effect (Delta ln Z = -315.5/-124.1 nats at e_N = 0.03), cross-checks 43 JWST/HST z ~ 0.9 rotating disks (Mancera Pina et al. 2025, calibrated 2*r_d + 0.10 dex: Delta ln L = +24.03, honestly retaining -0.122 dex residual bias and 14/43 sub-baryonic disks), and computes a correlated-systematics Fisher 3-sigma/5-sigma survey roadmap (JWST+SKA+Euclid).",
+  "keywords": [
+    "astrophysics",
+    "galaxy rotation curves",
+    "radial acceleration relation",
+    "SPARC",
+    "MOND",
+    "Bayesian inference",
+    "Hubble tension",
+    "external field effect",
+    "Python"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/jolcsak/rar-horizon-bench/tree/v0.1.0",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.5281/zenodo.25397653",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ]
+}
