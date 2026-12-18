@@ -75,7 +75,7 @@ def freeman_v2_over_gmr(r_over_rd: np.ndarray) -> np.ndarray:
     Exact Freeman (1970) thin exponential disk rotation curve in units of G M / r_d.
 
     Uses exponentially scaled Bessel functions ``i0e, i1e, k0e, k1e`` to avoid overflow
-    at large radii. Peaks at ``r / r_d = 2.151`` with ``v^2 / (G M / r_d) = 0.38705``.
+    at large radii. Peaks at ``r / r_d = 2.150`` with ``v^2 / (G M / r_d) = 0.38705``.
     """
     y = 0.5 * np.maximum(r_over_rd, 1.0e-12)
     return 2.0 * (y**2) * (i0e(y) * k0e(y) - i1e(y) * k1e(y))

@@ -52,11 +52,75 @@ references:
     year: 2017
     doi: "10.21468/SciPostPhys.2.3.016"
   - type: article
-    title: "High-redshift rotating disks (Table B1)"
+    title: "The underlying radial acceleration relation"
+    authors:
+      - family-names: "Desmond"
+        given-names: "Harry"
+    journal: "Monthly Notices of the Royal Astronomical Society"
+    volume: 526
+    issue: 3
+    pages: "3342-3351"
+    year: 2023
+    identifiers:
+      - type: other
+        value: "arXiv:2303.11314"
+  - type: article
+    title: "Testing the Strong Equivalence Principle: Detection of the External Field Effect in Rotationally Supported Galaxies"
+    authors:
+      - family-names: "Chae"
+        given-names: "Kyu-Hyun"
+      - family-names: "Lelli"
+        given-names: "Federico"
+      - family-names: "Desmond"
+        given-names: "Harry"
+      - family-names: "McGaugh"
+        given-names: "Stacy S."
+      - family-names: "Li"
+        given-names: "Pengfei"
+      - family-names: "Schombert"
+        given-names: "James M."
+    journal: "The Astrophysical Journal"
+    volume: 904
+    pages: "51"
+    year: 2020
+  - type: article
+    title: "Testing the Strong Equivalence Principle. II. Relating the External Field Effect in Galaxy Rotation Curves to the Large-scale Structure of the Universe"
+    authors:
+      - family-names: "Chae"
+        given-names: "Kyu-Hyun"
+      - family-names: "Desmond"
+        given-names: "Harry"
+      - family-names: "Lelli"
+        given-names: "Federico"
+      - family-names: "McGaugh"
+        given-names: "Stacy S."
+      - family-names: "Schombert"
+        given-names: "James M."
+    journal: "The Astrophysical Journal"
+    volume: 921
+    pages: "104"
+    year: 2021
+    doi: "10.3847/1538-4357/ac1bba"
+  - type: article
+    title: "Kinematic scaling relations of disc galaxies from ionised gas at z ~ 1 and their connection with dark matter haloes"
     authors:
       - family-names: "Mancera Piña"
         given-names: "Pavel E."
-    year: 2025
+      - family-names: "Di Teodoro"
+        given-names: "Enrico M."
+      - family-names: "Fall"
+        given-names: "S. Michael"
+      - family-names: "Marasco"
+        given-names: "Antonino"
+      - family-names: "Kriek"
+        given-names: "Mariska"
+      - family-names: "Martorano"
+        given-names: "Marco"
+    journal: "Astronomy & Astrophysics"
+    volume: 705
+    pages: "A180"
+    year: 2026
+    doi: "10.1051/0004-6361/202557349"
     identifiers:
       - type: other
         value: "arXiv:2511.08685"

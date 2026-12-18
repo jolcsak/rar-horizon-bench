@@ -22,8 +22,10 @@ from .laplace import (
     gauss_hermite_evidence_3d,
     run_hierarchical_sparc_benchmark,
 )
-from .plotting import plot_benchmark_summary
+from .plotting import plot_benchmark_summary, plot_validation_and_efe
+from .per_galaxy_efe import run_per_galaxy_efe_benchmark
 from .systematics import run_systematics_and_efe
+from .validation_mc import run_real_galaxy_mc_validation
 
 
 def run_self_verification() -> Dict[str, Any]:
@@ -201,6 +203,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_run.add_argument("--output-dir", type=Path, default=Path("outputs"), help="Output directory.")
     p_run.add_argument("--plot", action="store_true", help="Generate 300-dpi PDF and PNG summary figure.")
     p_run.add_argument("--no-highz", action="store_true", help="Skip the Mancera Pina (2025) & Fisher stage.")
+    p_run.add_argument(
+        "--extended",
+        action="store_true",
+        help="Also run 4D/3D importance-sampling validation, SPARC-157 edge-on bias audit, and per-galaxy EFE.",
+    )
 
     args = parser.parse_args(argv)
 
@@ -235,6 +242,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_dir / "rar_horizon_bench_summary.png",
         )
         print(f"Wrote {pdf_p} and {png_p}")
+
+    if args.extended:
+        gals_146, _ = load_sparc_galaxies(exclude_clamped_edge_on=True)
+        gals_157, _ = load_sparc_galaxies(exclude_clamped_edge_on=False)
+        val_mc = run_real_galaxy_mc_validation(gals_146, gals_157)
+        hier_efe = run_per_galaxy_efe_benchmark(gals_146)
+        ext_payload = {
+            "package": "rar-horizon-bench",
+            "version": "0.1.0",
+            "validation_mc": val_mc,
+            "per_galaxy_efe": hier_efe,
+        }
+        ext_path = out_dir / "rar_horizon_bench_extended.json"
+        ext_path.write_text(json.dumps(ext_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"Wrote {ext_path}")
+        if args.plot:
+            pdf2, png2 = plot_validation_and_efe(
+                ext_payload,
+                out_dir / "rar_horizon_bench_validation_efe.pdf",
+                out_dir / "rar_horizon_bench_validation_efe.png",
+            )
+            print(f"Wrote {pdf2} and {png2}")
     return 0
 
 

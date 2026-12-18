@@ -106,9 +106,12 @@ print(fit["a0_hat_1e10"], PLANCK18.kappa_ds(fit["a0_hat_1e10"] * 1.0e-10))
 Bundled astronomical tables are documented in [`DATA_ATTRIBUTION.md`](DATA_ATTRIBUTION.md). Please cite the upstream observational works:
 
 - Lelli, F., McGaugh, S. S., & Schombert, J. M. (2016), *AJ*, 152, 157 (`SPARC`).
-- Mancera Piña, P. E., et al. (2025), `arXiv:2511.08685`, Table B1.
+- Li, P., Lelli, F., McGaugh, S. S., & Schombert, J. M. (2018), *A&A*, 615, A3.
+- Chae, K.-H., Lelli, F., Desmond, H., McGaugh, S. S., Li, P., & Schombert, J. M. (2020), *ApJ*, 904, 51.
+- Chae, K.-H., Desmond, H., Lelli, F., McGaugh, S. S., & Schombert, J. M. (2021), *ApJ*, 921, 104 (`doi:10.3847/1538-4357/ac1bba`).
+- Desmond, H. (2023), *MNRAS*, 526, 3342 (`doi:10.1093/mnras/stad2762`).
+- Mancera Piña, P. E., Di Teodoro, E. M., Fall, S. M., Marasco, A., Kriek, M., & Martorano, M. (2026), *A&A*, 705, A180 (`arXiv:2511.08685`, `doi:10.1051/0004-6361/202557349`, Table B1).
 - Verlinde, E. P. (2017), *SciPost Phys.*, 2, 016.
-- Desmond, H. (2024), *MNRAS*, 527, 8118.
 - Companion theoretical context for the `K4_OCSR` benchmark constant: Olcsák, J. (2026), Zenodo DOI [`10.5281/zenodo.25397653`](https://doi.org/10.5281/zenodo.25397653).
 
 ## License

@@ -70,9 +70,9 @@ def plot_benchmark_summary(
     e_sh = [sparc[k]["laws"]["simple_aest"]["kappa_dS_SH0ES_sigma"] for k, _ in sub_order]
 
     ax.axvline(k_gh, color="#666666", lw=0.9, ls=":", label=rf"$cH_\Lambda/(2\pi)$ ({k_gh:.3f})")
-    ax.axvline(k_verl, color="#38761D", lw=1.4, ls="--", label=rf"Verlinde $\pi/3$ ({k_verl:.3f})")
-    ax.axvline(k_k4, color="#0B5394", lw=1.4, ls="-.", label=rf"$K_4$ OCSR ({k_k4:.3f})")
-    ax.axvline(k_ch6, color="#B45F06", lw=1.1, ls=":", label=rf"$cH_0/6$ ({k_ch6:.3f})")
+    ax.axvline(k_verl, color="#38761D", lw=1.4, ls="--", label=rf"$cH_\Lambda/6$ ($\pi/3={k_verl:.3f}$)")
+    ax.axvline(k_k4, color="#0B5394", lw=1.4, ls="-.", label=rf"$\kappa_{{\mathrm{{dS}}}}={k_k4:.3f}$ (ref.)")
+    ax.axvline(k_ch6, color="#B45F06", lw=1.1, ls=":", label=rf"Verlinde $cH_0/6$ ({k_ch6:.3f})")
     ax.axvline(k_emp, color="#CC0000", lw=1.0, ls=":", label=rf"Empirical $1.20$ ({k_emp:.3f})")
 
     ax.errorbar(k_pl, y + 0.14, xerr=e_pl, fmt="o", color="#0B5394", capsize=3.5, ms=5.5, lw=1.5, label="Simple AeST (Planck18)")
@@ -222,6 +222,161 @@ def plot_benchmark_summary(
     fig.suptitle(
         "rar-horizon-bench: Unclamped SPARC-146 Hierarchical Laplace, EFE/MP25 Tests & JWST+SKA+Euclid Roadmap",
         fontsize=10.2,
+        fontweight="bold",
+    )
+
+    pdf_path = Path(out_pdf)
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pdf_path, dpi=dpi)
+    png_path: Path | None = None
+    if out_png is not None:
+        png_path = Path(out_png)
+        png_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(png_path, dpi=dpi)
+    plt.close(fig)
+    return pdf_path, png_path
+
+
+def plot_validation_and_efe(
+    ext_results: Dict[str, Any],
+    out_pdf: str | Path,
+    out_png: str | Path | None = None,
+    *,
+    dpi: int = 300,
+) -> Tuple[Path, Path | None]:
+    """
+    Generate a 300-dpi 3-panel validation & per-galaxy EFE diagnostic figure:
+      (a) Real 4D bulged & 3D bulgeless SPARC Laplace minus Importance-Sampling residuals;
+      (b) SPARC-146 unclamped Laplace vs. SPARC-157 exact truncated-prior IS selection bias;
+      (c) Isolated vs. uniform EFE vs. hierarchical per-galaxy log10(e_{N,g}) comparison.
+    """
+    val = ext_results["validation_mc"]
+    efe = ext_results["per_galaxy_efe"]
+    mc = val["real_galaxy_laplace_vs_is"]
+    edge = val["edge_on_selection_bias_audit"]
+
+    plt.rcParams.update(
+        {
+            "font.size": 8.0,
+            "axes.titlesize": 9.1,
+            "axes.labelsize": 8.2,
+            "legend.fontsize": 6.2,
+            "xtick.labelsize": 7.0,
+            "ytick.labelsize": 7.0,
+        }
+    )
+    fig, axes = plt.subplots(1, 3, figsize=(16.5, 5.4), constrained_layout=True)
+
+    # Panel (a): Laplace - IS residuals on 6 bulged (4D) + 6 bulgeless (3D) real SPARC galaxies
+    ax = axes[0]
+    rows = mc["rows"]
+    y = np.arange(len(rows))[::-1]
+    diffs = [r["delta_logZ_lap_minus_is"] for r in rows]
+    errs = [r["mcse"] for r in rows]
+    colors = ["#0B5394" if r["dim"] == 4 else "#38761D" for r in rows]
+    for yi, dv, ev, col in zip(y, diffs, errs, colors):
+        ax.errorbar(dv, yi, xerr=max(ev, 1.0e-4), fmt="o", color=col, capsize=3.0, ms=5.0, lw=1.4)
+    ax.plot([], [], "o", color="#0B5394", label="Bulged (4D nuisance)")
+    ax.plot([], [], "o", color="#38761D", label="Bulgeless (3D nuisance)")
+    ax.axvline(0.0, color="#CC0000", lw=1.2, ls="--")
+    ax.set_yticks(y)
+    ax.set_yticklabels([f"{r['name']} ({r['dim']}D)" for r in rows], fontsize=6.6)
+    max_abs = max(max(abs(d) + e for d, e in zip(diffs, errs)), 0.05) * 1.35
+    ax.set_xlim(-max_abs, max_abs)
+    ax.set_xlabel(r"$\ln Z_{\mathrm{Laplace}} - \ln Z_{\mathrm{IS}}$ [nats]")
+    ax.set_title("(a) Real 4D/3D Laplace vs. Importance Sampling", fontweight="bold")
+    ax.grid(True, axis="x", alpha=0.25)
+    ax.text(
+        0.02,
+        0.98,
+        f"N={len(rows)} real SPARC ({mc['n_samples_per_galaxy']:,} draws/gal)\n"
+        f"median $|\\Delta\\ln Z| = {mc['median_abs_delta_logZ']:.4f}$ nats\n"
+        f"max $|\\Delta\\ln Z| = {mc['max_abs_delta_logZ']:.4f}$ nats",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+        fontsize=5.9,
+        bbox=dict(boxstyle="round,pad=0.22", facecolor="#EDF4FC", edgecolor="#0B5394", alpha=0.94),
+    )
+    ax.legend(loc="lower right", fontsize=6.0, framealpha=0.92)
+
+    # Panel (b): SPARC-146 vs SPARC-157 profile evidence (selection-bias audit)
+    ax = axes[1]
+    g10 = np.array(edge["a0_grid_1e10"], dtype=np.float64)
+    z146 = np.array(edge["logZ_146_laplace"], dtype=np.float64)
+    z157 = np.array(edge["logZ_157_combined"], dtype=np.float64)
+    e157 = np.array(edge["mcse_edge11"], dtype=np.float64)
+    ax.plot(g10, z146 - np.max(z146), "o-", color="#0B5394", lw=1.7, ms=5.0, label="SPARC-146 (unclamped Laplace)")
+    ax.errorbar(
+        g10,
+        z157 - np.max(z157),
+        yerr=e157,
+        fmt="s--",
+        color="#CC0000",
+        lw=1.4,
+        ms=4.8,
+        capsize=2.5,
+        label="SPARC-157 (+11 edge-on, mode-IS)",
+    )
+    ax.axvline(edge["a0_146_1e10"], color="#0B5394", lw=1.0, ls=":", alpha=0.8)
+    ax.axvline(edge["a0_157_1e10"], color="#CC0000", lw=1.0, ls=":", alpha=0.8)
+    ax.set_xlabel(r"$a_0$ [$10^{-10}\ \mathrm{m\,s^{-2}}$]")
+    ax.set_ylabel(r"$\Delta\ln Z(a_0) = \ln Z(a_0) - \ln Z_{\max}$ [nats]")
+    ax.set_title("(b) Edge-On Selection-Bias Audit (146 vs. 157)", fontweight="bold")
+    ax.grid(True, alpha=0.25)
+    ax.text(
+        0.50,
+        0.05,
+        f"146: $\\hat{{a}}_0={edge['a0_146_1e10']:.3f}\\pm{edge['sigma_146_1e10']:.3f}$\n"
+        f"157: $\\hat{{a}}_0={edge['a0_157_1e10']:.3f}\\pm{edge['sigma_157_1e10']:.3f}$\n"
+        f"Shift: $\\Delta\\hat{{a}}_0={edge['delta_a0_157_minus_146_1e10']:+.4f}$ ({edge['delta_a0_pct']:+.2f}%)\n"
+        f"min ESS(edge-11) = {100.0 * edge['min_ess_fraction_edge11']:.1f}%, "
+        f"max MCSE = {edge.get('max_mcse_edge11', float(np.max(e157))):.3f}",
+        transform=ax.transAxes,
+        ha="center",
+        va="bottom",
+        fontsize=6.0,
+        bbox=dict(boxstyle="round,pad=0.24", facecolor="#FFF2CC", edgecolor="#B45F06", alpha=0.94),
+    )
+    ax.legend(loc="upper right", fontsize=5.9, framealpha=0.92)
+
+    # Panel (c): Isolated vs uniform EFE vs hierarchical per-galaxy e_{N,g}
+    ax = axes[2]
+    s_keys = [
+        ("GOLD_GAS_eD_le_10pct_fg_ge_50", "GoldGas-15"),
+        ("GOLD_eD_le_7pct", "GOLD eD<=7%"),
+        ("ALL_146_unclamped", "ALL-146"),
+    ]
+    xs = np.arange(len(s_keys))
+    w = 0.20
+    modes = [
+        ("isolated_eN_0", "Isolated ($e_N=0$)", "#0B5394"),
+        ("hierarchical_per_galaxy_eN", "Hier. per-gal $e_{N,g}$", "#38761D"),
+        ("uniform_eN_0p005", "Uniform $e_N=0.005$", "#E69138"),
+        ("uniform_eN_0p015", "Uniform $e_N=0.015$", "#CC0000"),
+    ]
+    ymax_c = 0.0
+    for m_idx, (m_key, m_lbl, col) in enumerate(modes):
+        vals = [efe["subsets"][sk][m_key]["a0_hat_1e10"] for sk, _ in s_keys]
+        errs_m = [efe["subsets"][sk][m_key]["sigma_stat_1e10"] for sk, _ in s_keys]
+        pos = xs + (m_idx - 1.5) * w
+        ax.bar(pos, vals, yerr=errs_m, width=w, color=col, alpha=0.88, edgecolor="#222222", lw=0.5, capsize=2.0, label=m_lbl)
+        for px, pv, pe, sk in zip(pos, vals, errs_m, [k for k, _ in s_keys]):
+            ymax_c = max(ymax_c, pv + pe)
+            dz = efe["subsets"][sk][m_key]["dlogZ_vs_isolated"]
+            if m_key != "isolated_eN_0":
+                ax.text(px, pv + pe + 0.025, f"{dz:+.0f}", ha="center", va="bottom", fontsize=5.3, rotation=90, color="#222222", fontweight="bold")
+    ax.set_xticks(xs)
+    ax.set_xticklabels([lbl for _, lbl in s_keys], fontsize=7.2)
+    ax.set_ylim(0.75, max(1.66, ymax_c + 0.20))
+    ax.set_ylabel(r"Inferred $\hat{a}_0$ [$10^{-10}\ \mathrm{m\,s^{-2}}$]")
+    ax.set_title(r"(c) Per-Galaxy EFE vs. Uniform $e_N$ ($\Delta\ln Z$ atop bars)", fontweight="bold")
+    ax.grid(True, axis="y", alpha=0.25)
+    ax.legend(loc="upper left", fontsize=5.8, ncol=2, framealpha=0.92)
+
+    fig.suptitle(
+        "rar-horizon-bench Extended Validation: Real 4D/3D MC, Edge-On Selection Bias & Hierarchical Per-Galaxy EFE",
+        fontsize=10.0,
         fontweight="bold",
     )
 

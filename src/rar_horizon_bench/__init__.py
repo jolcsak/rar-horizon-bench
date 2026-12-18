@@ -23,8 +23,10 @@ from .laplace import (
     gauss_hermite_evidence_3d,
     run_hierarchical_sparc_benchmark,
 )
-from .plotting import plot_benchmark_summary
+from .per_galaxy_efe import fit_subset_per_galaxy_efe, run_per_galaxy_efe_benchmark
+from .plotting import plot_benchmark_summary, plot_validation_and_efe
 from .systematics import compute_h0_degeneracy, run_systematics_and_efe
+from .validation_mc import importance_sampling_evidence, run_real_galaxy_mc_validation
 
 __version__ = "0.1.0"
 
@@ -40,16 +42,21 @@ __all__ = [
     "default_candidates",
     "default_sparc_subsets",
     "fit_subset_a0",
+    "fit_subset_per_galaxy_efe",
     "freeman_v2_over_gmr",
     "g_pred",
     "gal_map_and_laplace",
     "gal_nll_norm",
     "gauss_hermite_evidence_3d",
+    "importance_sampling_evidence",
     "load_mancerapina2025_disks",
     "load_sparc_galaxies",
     "plot_benchmark_summary",
+    "plot_validation_and_efe",
     "run_highz_and_fisher_roadmap",
     "run_hierarchical_sparc_benchmark",
+    "run_per_galaxy_efe_benchmark",
+    "run_real_galaxy_mc_validation",
     "run_systematics_and_efe",
     "verify_bundled_data_checksums",
 ]

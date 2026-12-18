@@ -17,12 +17,15 @@ from rar_horizon_bench import (
     g_pred,
     gal_map_and_laplace,
     gauss_hermite_evidence_3d,
+    importance_sampling_evidence,
     load_sparc_galaxies,
     plot_benchmark_summary,
+    plot_validation_and_efe,
     verify_bundled_data_checksums,
 )
 from rar_horizon_bench.cli import run_full_benchmark, run_self_verification
 from rar_horizon_bench.constants import KMS2_PER_KPC_TO_SI
+from rar_horizon_bench.per_galaxy_efe import _gal_log_z_marginal_en
 
 
 def test_bundled_data_checksums() -> None:
@@ -196,5 +199,60 @@ def test_plot_benchmark_summary(full_results: dict, tmp_path: Path) -> None:
         tmp_path / "summary.pdf",
         tmp_path / "summary.png",
     )
+    assert pdf_p.is_file() and pdf_p.stat().st_size > 10_000
+    assert png_p is not None and png_p.is_file() and png_p.stat().st_size > 50_000
+
+
+def test_importance_sampling_matches_gauss_hermite() -> None:
+    r_syn = np.array([1.0, 2.5, 4.5, 7.0, 10.0], dtype=np.float64)
+    vg2_syn = np.array([100.0, 260.0, 400.0, 440.0, 380.0], dtype=np.float64)
+    vd2_syn = np.array([300.0, 620.0, 750.0, 680.0, 520.0], dtype=np.float64)
+    gb_true = (vg2_syn + 0.5 * vd2_syn) * KMS2_PER_KPC_TO_SI / r_syn
+    v_true = np.sqrt(r_syn * g_pred(gb_true, 1.05e-10, "simple_aest") / KMS2_PER_KPC_TO_SI)
+    syn_gal = {
+        "name": "SYN_IS",
+        "D": 10.0,
+        "eD": 0.7,
+        "inc": 60.0,
+        "einc": 5.0,
+        "has_bul": False,
+        "fg_med": 0.5,
+        "R": r_syn,
+        "V": v_true,
+        "eV": np.full_like(v_true, 2.0),
+        "Vg2": vg2_syn,
+        "Vd2": vd2_syn,
+        "Vb2": np.zeros_like(r_syn),
+    }
+    lz_gh = gauss_hermite_evidence_3d(syn_gal, 1.05e-10, "simple_aest", order=7)
+    lz_is, mcse, ess_f = importance_sampling_evidence(
+        syn_gal, 1.05e-10, "simple_aest", n_samples=16000, df=4.0, seed=20261218
+    )
+    assert abs(lz_is - lz_gh) < 0.015
+    assert abs(lz_is - lz_gh) < 3.5 * max(mcse, 0.002)
+    assert ess_f > 0.20
+
+
+def test_per_galaxy_efe_zero_sigma_limit() -> None:
+    gals, _ = load_sparc_galaxies()
+    gal = next(g for g in gals if g["eD"] / g["D"] <= 0.10 and g["fg_med"] >= 0.50)
+    _, lz_fixed, _ = gal_map_and_laplace(gal, 1.0e-10, "simple_aest", e_n=0.005)
+    lz_marg, mean_u = _gal_log_z_marginal_en(
+        gal, 1.0e-10, "simple_aest", mu_log10_en=math.log10(0.005), sig_log10_en=0.0, n_quad=17
+    )
+    assert lz_marg == pytest.approx(lz_fixed, abs=1.0e-6)
+    assert mean_u == pytest.approx(math.log10(0.005), abs=1.0e-12)
+
+
+def test_plot_validation_and_efe_smoke(tmp_path: Path) -> None:
+    from rar_horizon_bench.per_galaxy_efe import run_per_galaxy_efe_benchmark
+    from rar_horizon_bench.validation_mc import run_real_galaxy_mc_validation
+
+    g146, _ = load_sparc_galaxies(exclude_clamped_edge_on=True)
+    g157, _ = load_sparc_galaxies(exclude_clamped_edge_on=False)
+    val = run_real_galaxy_mc_validation(g146, g157, n_samples_real=2000, n_samples_edge=4000)
+    efe = run_per_galaxy_efe_benchmark(g146, n_quad_gold=13, n_quad_all=9)
+    ext = {"validation_mc": val, "per_galaxy_efe": efe}
+    pdf_p, png_p = plot_validation_and_efe(ext, tmp_path / "val.pdf", tmp_path / "val.png")
     assert pdf_p.is_file() and pdf_p.stat().st_size > 10_000
     assert png_p is not None and png_p.is_file() and png_p.stat().st_size > 50_000
