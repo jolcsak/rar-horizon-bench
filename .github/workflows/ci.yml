@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run pytest with warnings as errors
+        run: python -W error -m pytest -v
+
+      - name: Verify CLI self-checks and summary generation
+        run: |
+          rar-horizon-bench verify
+          rar-horizon-bench run --output-dir outputs --plot
+          test -f outputs/rar_horizon_bench_results.json
+          test -f outputs/rar_horizon_bench_summary.pdf
+          test -f outputs/rar_horizon_bench_summary.png

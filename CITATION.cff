@@ -1,0 +1,63 @@
+cff-version: 1.2.0
+message: "If you use rar-horizon-bench in your research, please cite it using this metadata along with the upstream SPARC and Mancera Pina et al. (2025) observational papers."
+title: "rar-horizon-bench: Hierarchical Laplace RAR Benchmark, Systematics Decomposition, and Horizon-Scale Roadmap"
+version: "0.1.0"
+date-released: "2026-12-18"
+license: MIT
+type: software
+authors:
+  - family-names: "Olcsák"
+    given-names: "József"
+    orcid: "https://orcid.org/0009-0003-7311-6522"
+    email: "jolcsak@gmail.com"
+keywords:
+  - astrophysics
+  - galaxy rotation curves
+  - radial acceleration relation
+  - SPARC
+  - Bayesian inference
+  - Hubble tension
+  - external field effect
+references:
+  - type: article
+    title: "SPARC: Mass Models for 175 Disk Galaxies with Spitzer Photometry and Accurate Rotation Curves"
+    authors:
+      - family-names: "Lelli"
+        given-names: "Federico"
+      - family-names: "McGaugh"
+        given-names: "Stacy S."
+      - family-names: "Schombert"
+        given-names: "James M."
+    journal: "The Astronomical Journal"
+    volume: 152
+    issue: 6
+    pages: "157"
+    year: 2016
+    doi: "10.3847/0004-6256/152/6/157"
+  - type: article
+    title: "Emergent Gravity and the Dark Universe"
+    authors:
+      - family-names: "Verlinde"
+        given-names: "Erik P."
+    journal: "SciPost Physics"
+    volume: 2
+    pages: "016"
+    year: 2017
+    doi: "10.21468/SciPostPhys.2.3.016"
+  - type: article
+    title: "High-redshift rotating disks (Table B1)"
+    authors:
+      - family-names: "Mancera Piña"
+        given-names: "Pavel E."
+    year: 2025
+    identifiers:
+      - type: other
+        value: "arXiv:2511.08685"
+  - type: report
+    title: "The Minimal Single-Vector Master Action of Tau Core (v1.36.0)"
+    authors:
+      - family-names: "Olcsák"
+        given-names: "József"
+        orcid: "https://orcid.org/0009-0003-7311-6522"
+    year: 2026
+    doi: "10.5281/zenodo.25397653"
