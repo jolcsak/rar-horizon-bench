@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rar-horizon-bench"
-version = "0.1.0"
+version = "0.2.0"
 description = "Hierarchical Laplace-marginalized Radial Acceleration Relation (RAR) benchmark on unclamped SPARC-146 galaxies, correlated systematics, EFE, z~0.9 disks, and Fisher survey roadmap."
 readme = "README.md"
 license = "MIT"

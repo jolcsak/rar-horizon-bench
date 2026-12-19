@@ -136,7 +136,7 @@ def run_full_benchmark(*, include_highz: bool = True) -> Dict[str, Any]:
     syst_report = run_systematics_and_efe(sparc_gals, sparc_report)
     payload: Dict[str, Any] = {
         "package": "rar-horizon-bench",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "sample_hygiene": {
             "unclamped_SPARC_galaxies": len(sparc_gals),
             "excluded_clamped_edge_on_ge_89p5_deg": n_excl_edge,
@@ -265,7 +265,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         free_sig = run_free_scatter_profile(gals_146)
         ext_payload = {
             "package": "rar-horizon-bench",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "validation_mc": val_mc,
             "per_galaxy_efe": hier_efe,
             "aqual_1d_efe_comparison": aqual_efe,

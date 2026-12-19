@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-message: "If you use rar-horizon-bench in your research, please cite it using this metadata along with the upstream SPARC and Mancera Pina et al. (2025) observational papers."
+message: "If you use rar-horizon-bench in your research, please cite it using this metadata along with the upstream SPARC and Mancera Piña et al. (2026) observational papers."
 title: "rar-horizon-bench: Hierarchical Laplace RAR Benchmark, Systematics Decomposition, and Horizon-Scale Roadmap"
-version: "0.1.0"
-date-released: "2026-12-18"
+version: "0.2.0"
+date-released: "2026-12-19"
 doi: "10.5281/zenodo.25399250"
 url: "https://github.com/jolcsak/rar-horizon-bench"
 repository-code: "https://github.com/jolcsak/rar-horizon-bench"
@@ -83,6 +83,19 @@ references:
     volume: 904
     pages: "51"
     year: 2020
+    doi: "10.3847/1538-4357/abbb96"
+  - type: article
+    title: "Modified Newtonian Dynamics (MOND): Observational Phenomenology and Relativistic Extensions"
+    authors:
+      - family-names: "Famaey"
+        given-names: "Benoît"
+      - family-names: "McGaugh"
+        given-names: "Stacy S."
+    journal: "Living Reviews in Relativity"
+    volume: 15
+    pages: "10"
+    year: 2012
+    doi: "10.12942/lrr-2012-10"
   - type: article
     title: "Testing the Strong Equivalence Principle. II. Relating the External Field Effect in Galaxy Rotation Curves to the Large-scale Structure of the Universe"
     authors:
