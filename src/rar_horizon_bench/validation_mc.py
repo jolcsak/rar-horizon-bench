@@ -471,3 +471,138 @@ def run_real_galaxy_mc_validation(
             "rows": recon_rows,
         },
     }
+
+
+def run_free_scatter_profile(
+    sparc_146: Sequence[Dict[str, Any]],
+    *,
+    law: InterpolatingLaw = "simple_aest",
+    sig_grid: Sequence[float] = (0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10),
+    a0_min: float = 0.75e-10,
+    a0_max: float = 1.25e-10,
+    n_grid: int = 11,
+) -> Dict[str, Any]:
+    """
+    Profile the global intrinsic velocity scatter hyperparameter ``sig_int_v_frac``
+    jointly with ``a0`` across ``ALL_146_unclamped``, ``GOLD_eD_le_7pct``, and
+    ``GOLD_GAS_eD_le_10pct_fg_ge_50``.
+
+    Equivalent acceleration scatter is approximated via ``d(log10 g) = (2 / ln 10) * (dV / V)``.
+    """
+    subsets = [
+        ("ALL_146_unclamped", list(sparc_146)),
+        ("GOLD_eD_le_7pct", [g for g in sparc_146 if g["eD"] / g["D"] <= 0.07]),
+        (
+            "GOLD_GAS_eD_le_10pct_fg_ge_50",
+            [g for g in sparc_146 if g["eD"] / g["D"] <= 0.10 and g["fg_med"] >= 0.50],
+        ),
+    ]
+    a0_grid = np.linspace(a0_min, a0_max, n_grid)
+    a0_grid_1e10 = a0_grid * 1.0e10
+    sig_arr = np.asarray(sig_grid, dtype=np.float64)
+
+    out_subsets: Dict[str, Any] = {}
+    for s_name, s_gals in subsets:
+        rows: List[Dict[str, float]] = []
+        lz_curve = np.empty(len(sig_arr), dtype=np.float64)
+        for s_idx, s_val in enumerate(sig_arr):
+            lzs = np.array(
+                [
+                    sum(
+                        gal_map_and_laplace(
+                            g,
+                            float(a0_v),
+                            law,
+                            sig_int_v_frac=float(s_val),
+                            compute_hessian=True,
+                        )[1]
+                        for g in s_gals
+                    )
+                    for a0_v in a0_grid
+                ],
+                dtype=np.float64,
+            )
+            ib = int(np.argmax(lzs))
+            i0 = max(0, min(len(a0_grid) - 3, ib - 1))
+            a0_hat, sig_a0 = _fit_peak_from_grid(a0_grid_1e10[i0 : i0 + 3], lzs[i0 : i0 + 3])
+            lz_hat = sum(
+                gal_map_and_laplace(
+                    g,
+                    a0_hat * 1.0e-10,
+                    law,
+                    sig_int_v_frac=float(s_val),
+                    compute_hessian=True,
+                )[1]
+                for g in s_gals
+            )
+            lz_best = float(max(lz_hat, float(np.max(lzs))))
+            lz_curve[s_idx] = lz_best
+            rows.append(
+                {
+                    "sig_int_v_frac": float(s_val),
+                    "sig_int_log10_g_dex_equiv": float((2.0 / math.log(10.0)) * float(s_val)),
+                    "a0_hat_1e10": float(a0_hat),
+                    "sigma_stat_1e10": float(sig_a0),
+                    "logZ_max": lz_best,
+                }
+            )
+
+        best_idx = int(np.argmax(lz_curve))
+        j0 = max(0, min(len(sig_arr) - 3, best_idx - 1))
+        coef = np.polyfit(sig_arr[j0 : j0 + 3], lz_curve[j0 : j0 + 3], 2)
+        if coef[0] < 0.0:
+            sig_peak = float(-coef[1] / (2.0 * coef[0]))
+            sig_peak = float(min(max(sig_peak, float(sig_arr[0])), float(sig_arr[-1])))
+        else:
+            sig_peak = float(sig_arr[best_idx])
+
+        # Evaluate a0 and exact Laplace evidence directly at the interpolated peak scatter
+        # (avoids asymmetric 3-point parabolic overshoot in skewed logZ(sig_int) curves).
+        lzs_pk = np.array(
+            [
+                sum(
+                    gal_map_and_laplace(g, float(a0_v), law, sig_int_v_frac=sig_peak, compute_hessian=True)[1]
+                    for g in s_gals
+                )
+                for a0_v in a0_grid
+            ],
+            dtype=np.float64,
+        )
+        ib_p = int(np.argmax(lzs_pk))
+        i0_p = max(0, min(len(a0_grid) - 3, ib_p - 1))
+        a0_pk, sig_a0_pk = _fit_peak_from_grid(a0_grid_1e10[i0_p : i0_p + 3], lzs_pk[i0_p : i0_p + 3])
+        lz_at_pk = float(
+            sum(
+                gal_map_and_laplace(g, a0_pk * 1.0e-10, law, sig_int_v_frac=sig_peak, compute_hessian=True)[1]
+                for g in s_gals
+            )
+        )
+        lz_peak = float(max(lz_at_pk, float(np.max(lzs_pk))))
+
+        ref_rows = [r for r in rows if abs(r["sig_int_v_frac"] - 0.05) < 1.0e-9]
+        if ref_rows:
+            r05 = ref_rows[0]
+            dlogz_vs_05 = float(lz_peak - r05["logZ_max"])
+            da0_vs_05 = float(a0_pk - r05["a0_hat_1e10"])
+        else:
+            dlogz_vs_05 = float("nan")
+            da0_vs_05 = float("nan")
+
+        out_subsets[s_name] = {
+            "n_galaxies": len(s_gals),
+            "sig_int_hat_v_frac": sig_peak,
+            "sig_int_hat_log10_g_dex_equiv": float((2.0 / math.log(10.0)) * sig_peak),
+            "a0_hat_at_peak_1e10": float(a0_pk),
+            "sigma_stat_at_peak_1e10": float(sig_a0_pk),
+            "logZ_peak": lz_peak,
+            "dlogZ_peak_vs_0p05": dlogz_vs_05,
+            "delta_a0_peak_vs_0p05_1e10": da0_vs_05,
+            "rows": rows,
+        }
+
+    return {
+        "law": str(law),
+        "sig_grid_v_frac": [float(s) for s in sig_arr],
+        "reference_desmond2023_sigma_int_dex": 0.034,
+        "subsets": out_subsets,
+    }

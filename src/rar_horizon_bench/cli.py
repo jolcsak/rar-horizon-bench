@@ -15,7 +15,7 @@ import sympy as sp
 from .constants import KMS2_PER_KPC_TO_SI, PLANCK18, SHOES
 from .data import load_sparc_galaxies, verify_bundled_data_checksums
 from .highz_fisher import run_highz_and_fisher_roadmap
-from .interpolating import BUILTIN_LAWS, freeman_v2_over_gmr, g_pred
+from .interpolating import BUILTIN_LAWS, freeman_v2_over_gmr, g_pred, simple_aqual_efe
 from .laplace import (
     fit_subset_a0,
     gal_map_and_laplace,
@@ -23,9 +23,9 @@ from .laplace import (
     run_hierarchical_sparc_benchmark,
 )
 from .plotting import plot_benchmark_summary, plot_validation_and_efe
-from .per_galaxy_efe import run_per_galaxy_efe_benchmark
+from .per_galaxy_efe import run_aqual_efe_comparison, run_per_galaxy_efe_benchmark
 from .systematics import run_systematics_and_efe
-from .validation_mc import run_real_galaxy_mc_validation
+from .validation_mc import run_free_scatter_profile, run_real_galaxy_mc_validation
 
 
 def run_self_verification() -> Dict[str, Any]:
@@ -93,11 +93,24 @@ def run_self_verification() -> Dict[str, Any]:
     if not (1.02 <= mls_146["a0_hat_1e10"] <= 1.25):
         raise AssertionError(f"SPARC-146 MLS benchmark out of expected range: {mls_146}")
 
-    # EFE zero-limit continuity
+    # EFE zero-limit continuity + exact SymPy 1D AQUAL Eq. (5) verification
     gt_e0 = float(g_pred(np.array([0.5e-10]), 1.0e-10, "simple_aest", e_n=0.0)[0])
     gt_e1 = float(g_pred(np.array([0.5e-10]), 1.0e-10, "simple_aest", e_n=1.0e-15)[0])
     if abs(gt_e0 - gt_e1) / gt_e0 >= 1.0e-13:
         raise AssertionError("EFE e_N -> 0 continuity failed.")
+    e_s = sp.symbols("e", positive=True)
+    ae_s = e_s * (1 + e_s / 2) / (1 + e_s)
+    be_s = 1 + e_s
+    nu_e_s = sp.Rational(1, 2) - ae_s / y_s + sp.sqrt((sp.Rational(1, 2) - ae_s / y_s) ** 2 + be_s / y_s)
+    aqual_res = sp.simplify(
+        (y_s * nu_e_s + e_s) ** 2 / (1 + y_s * nu_e_s + e_s) - e_s**2 / (1 + e_s) - y_s
+    )
+    if aqual_res != 0:
+        raise AssertionError(f"SymPy 1D AQUAL Eq. (5) identity failed: {aqual_res}")
+    gt_aq0 = float(simple_aqual_efe(np.array([0.5e-10]), 1.0e-10, e_n=0.0)[0])
+    gt_aq1 = float(simple_aqual_efe(np.array([0.5e-10]), 1.0e-10, e_n=1.0e-14)[0])
+    if abs(gt_aq0 - gt_e0) / gt_e0 >= 1.0e-14 or abs(gt_aq1 - gt_aq0) / gt_aq0 >= 1.0e-6:
+        raise AssertionError("1D AQUAL e_N -> 0 continuity check failed.")
 
     return {
         "data_checksums": checksums,
@@ -248,11 +261,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         gals_157, _ = load_sparc_galaxies(exclude_clamped_edge_on=False)
         val_mc = run_real_galaxy_mc_validation(gals_146, gals_157)
         hier_efe = run_per_galaxy_efe_benchmark(gals_146)
+        aqual_efe = run_aqual_efe_comparison(gals_146)
+        free_sig = run_free_scatter_profile(gals_146)
         ext_payload = {
             "package": "rar-horizon-bench",
             "version": "0.1.0",
             "validation_mc": val_mc,
             "per_galaxy_efe": hier_efe,
+            "aqual_1d_efe_comparison": aqual_efe,
+            "free_intrinsic_scatter_profile": free_sig,
         }
         ext_path = out_dir / "rar_horizon_bench_extended.json"
         ext_path.write_text(json.dumps(ext_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

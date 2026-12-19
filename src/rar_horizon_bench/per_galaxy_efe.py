@@ -213,3 +213,107 @@ def run_per_galaxy_efe_benchmark(
         "trap25_vs_trap49_diff_nats_gold_gas": float(abs(lz25 - lz49)),
         "subsets": out,
     }
+
+
+def _e_n_to_e_mond(e_n: float) -> float:
+    """Convert Newtonian external field ``e_N = g_Ne / a0`` to MOND ``e`` under simple mu."""
+    if e_n <= 0.0:
+        return 0.0
+    return 0.5 * e_n * (1.0 + math.sqrt(1.0 + 4.0 / e_n))
+
+
+def run_aqual_efe_comparison(
+    sparc_146: Sequence[Dict[str, Any]],
+    *,
+    cosmology: Cosmology = PLANCK18,
+    mu_log10_en: float = -3.00,
+    sig_log10_en: float = 0.50,
+    n_quad_gold: int = 33,
+    n_quad_all: int = 25,
+) -> Dict[str, Any]:
+    """
+    Evaluate the exact 1D AQUAL external-field formula (Famaey & McGaugh 2012, Eq. 59
+    footnote; Chae et al. 2020, Eq. 5) with a cosmic-web-calibrated prior
+    ``log10(e_{N,g}) ~ N(-3.00, 0.50^2)`` (median ``e_N = 0.001``, median MOND
+    ``e = 0.032``) using dense composite trapezoidal quadrature.
+    """
+    law: InterpolatingLaw = "simple_aqual_efe"
+    subsets = [
+        (
+            "GOLD_GAS_eD_le_10pct_fg_ge_50",
+            [g for g in sparc_146 if g["eD"] / g["D"] <= 0.10 and g["fg_med"] >= 0.50],
+            n_quad_gold,
+            (0.75e-10, 2.10e-10, 11),
+        ),
+        (
+            "GOLD_eD_le_7pct",
+            [g for g in sparc_146 if g["eD"] / g["D"] <= 0.07],
+            n_quad_gold,
+            (0.75e-10, 2.10e-10, 11),
+        ),
+        (
+            "ALL_146_unclamped",
+            list(sparc_146),
+            n_quad_all,
+            (1.10e-10, 2.10e-10, 11),
+        ),
+    ]
+
+    gas_gals = subsets[0][1]
+    lz25 = sum(
+        _gal_log_z_marginal_en(g, 1.2e-10, law, mu_log10_en=mu_log10_en, sig_log10_en=sig_log10_en, n_quad=25)[0]
+        for g in gas_gals
+    )
+    lz49 = sum(
+        _gal_log_z_marginal_en(g, 1.2e-10, law, mu_log10_en=mu_log10_en, sig_log10_en=sig_log10_en, n_quad=49)[0]
+        for g in gas_gals
+    )
+
+    out: Dict[str, Any] = {}
+    for s_name, s_gals, nq, (hmin, hmax, hng) in subsets:
+        iso = fit_subset_a0(s_gals, law, e_n=0.0, a0_min=0.70e-10, a0_max=1.45e-10, n_grid=9)
+        hier = fit_subset_per_galaxy_efe(
+            s_gals,
+            law,
+            mu_log10_en=mu_log10_en,
+            sig_log10_en=sig_log10_en,
+            n_quad=nq,
+            a0_min=hmin,
+            a0_max=hmax,
+            n_grid=hng,
+        )
+        a0_hat_si = hier["a0_hat_1e10"] * 1.0e-10
+        if not (hmin < a0_hat_si < hmax):
+            raise RuntimeError(
+                f"1D AQUAL peak for {s_name} hit grid boundary: {hier['a0_hat_1e10']:.4f} "
+                f"outside ({hmin * 1e10:.2f}, {hmax * 1e10:.2f})"
+            )
+        en_med = hier["posterior_mean_en_median"]
+        out[s_name] = {
+            "n_galaxies": len(s_gals),
+            "n_quad": nq,
+            "isolated_eN_0": {
+                **iso,
+                "kappa_dS_Planck18": cosmology.kappa_ds(iso["a0_hat_1e10"] * 1.0e-10),
+            },
+            "aqual_1d_per_galaxy_eN": {
+                **hier,
+                "posterior_mean_e_mond_median": float(_e_n_to_e_mond(en_med)),
+                "dlogZ_vs_isolated": float(hier["logZ_max"] - iso["logZ_max_laplace"]),
+                "kappa_dS_Planck18": cosmology.kappa_ds(a0_hat_si),
+            },
+        }
+
+    en_prior_med = float(10.0**mu_log10_en)
+    return {
+        "formula": "Famaey & McGaugh (2012) Eq. 59 footnote / Chae et al. (2020) Eq. 5 (1D AQUAL simple law)",
+        "prior": {
+            "mu_log10_en": mu_log10_en,
+            "sig_log10_en_dex": sig_log10_en,
+            "median_en_prior": en_prior_med,
+            "median_e_mond_prior": float(_e_n_to_e_mond(en_prior_med)),
+            "quadrature": "composite trapezoidal over mu +/- 4*sigma",
+        },
+        "trap25_vs_trap49_diff_nats_gold_gas": float(abs(lz25 - lz49)),
+        "subsets": out,
+    }

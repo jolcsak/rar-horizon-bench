@@ -21,6 +21,8 @@ from rar_horizon_bench import (
     load_sparc_galaxies,
     plot_benchmark_summary,
     plot_validation_and_efe,
+    run_free_scatter_profile,
+    simple_aqual_efe,
     verify_bundled_data_checksums,
 )
 from rar_horizon_bench.cli import run_full_benchmark, run_self_verification
@@ -256,3 +258,48 @@ def test_plot_validation_and_efe_smoke(tmp_path: Path) -> None:
     pdf_p, png_p = plot_validation_and_efe(ext, tmp_path / "val.pdf", tmp_path / "val.png")
     assert pdf_p.is_file() and pdf_p.stat().st_size > 10_000
     assert png_p is not None and png_p.is_file() and png_p.stat().st_size > 50_000
+
+
+def test_simple_aqual_efe_symbolic_and_limits() -> None:
+    y_s, e_s = sp.symbols("y e", positive=True)
+    ae_s = e_s * (1 + e_s / 2) / (1 + e_s)
+    be_s = 1 + e_s
+    nu_e_s = sp.Rational(1, 2) - ae_s / y_s + sp.sqrt((sp.Rational(1, 2) - ae_s / y_s) ** 2 + be_s / y_s)
+    # Exact 1D AQUAL algebraic identity: mu(x+e)*(x+e) - mu(e)*e = y
+    assert sp.simplify((y_s * nu_e_s + e_s) ** 2 / (1 + y_s * nu_e_s + e_s) - e_s**2 / (1 + e_s) - y_s) == 0
+    # Exact deep-EFE limit y -> 0+ and Newtonian limit y -> oo
+    assert sp.simplify(sp.limit(nu_e_s, y_s, 0, "+") - (1 + e_s) ** 2 / (e_s * (2 + e_s))) == 0
+    assert sp.limit(nu_e_s, y_s, sp.oo) == 1
+
+    # Continuity at e_N -> 0+ vs. isolated simple_aest
+    a0 = 1.0e-10
+    gb = np.array([0.5e-10])
+    iso = float(g_pred(gb, a0, "simple_aest", e_n=0.0)[0])
+    aq0 = float(simple_aqual_efe(gb, a0, e_n=0.0)[0])
+    aq_tiny = float(simple_aqual_efe(gb, a0, e_n=1.0e-14)[0])
+    assert aq0 == pytest.approx(iso, rel=1.0e-14)
+    assert aq_tiny == pytest.approx(iso, rel=1.0e-6)
+    # Deep-EFE cancellation-free accuracy at y = 1e-10, e_N = 0.005
+    e_n = 0.005
+    e_val = 0.5 * e_n * (1.0 + math.sqrt(1.0 + 4.0 / e_n))
+    expected_nu = ((1.0 + e_val) ** 2) / (e_val * (2.0 + e_val))
+    gb_deep = np.array([1.0e-10 * a0])
+    num_nu = float(simple_aqual_efe(gb_deep, a0, e_n=e_n)[0] / gb_deep[0])
+    assert num_nu == pytest.approx(expected_nu, rel=1.0e-6)
+    # g_pred dispatch parity & negative e_n guard
+    assert float(g_pred(gb, a0, "simple_aqual_efe", e_n=e_n)[0]) == pytest.approx(
+        float(simple_aqual_efe(gb, a0, e_n=e_n)[0]), rel=1.0e-14
+    )
+    with pytest.raises(ValueError, match="e_n must be >= 0"):
+        simple_aqual_efe(gb, a0, e_n=-0.01)
+
+
+def test_free_scatter_profile_gold_gas() -> None:
+    gals, _ = load_sparc_galaxies(exclude_clamped_edge_on=True)
+    gold_gas = [g for g in gals if g["eD"] / g["D"] <= 0.10 and g["fg_med"] >= 0.50]
+    prof = run_free_scatter_profile(gold_gas, sig_grid=(0.04, 0.05, 0.07, 0.09), n_grid=7)
+    row = prof["subsets"]["GOLD_GAS_eD_le_10pct_fg_ge_50"]
+    assert 0.04 <= row["sig_int_hat_v_frac"] <= 0.09
+    assert math.isfinite(row["logZ_peak"])
+    r05 = next(r for r in row["rows"] if abs(r["sig_int_v_frac"] - 0.05) < 1.0e-9)
+    assert row["logZ_peak"] >= r05["logZ_max"] - 1.0e-9
