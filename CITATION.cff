@@ -3,7 +3,7 @@ message: "If you use rar-horizon-bench in your research, please cite it using th
 title: "rar-horizon-bench: Hierarchical Laplace RAR Benchmark, Systematics Decomposition, and Horizon-Scale Roadmap"
 version: "0.2.0"
 date-released: "2026-12-19"
-doi: "10.5281/zenodo.25399250"
+doi: "10.5281/zenodo.25407583"
 url: "https://github.com/jolcsak/rar-horizon-bench"
 repository-code: "https://github.com/jolcsak/rar-horizon-bench"
 identifiers:
